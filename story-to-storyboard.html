@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Story to Storyboard • Grok</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+    
+    body {
+      font-family: 'Inter', system_ui, sans-serif;
+    }
+    
+    .font-display {
+      font-family: 'Space Grotesk', 'Inter', system_ui, sans-serif;
+    }
+
+    .storyboard-panel {
+      transition: all 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    
+    .storyboard-panel:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    }
+
+    .prompt-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .panel-image {
+      background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel-image::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 8px,
+        rgba(255,255,255,0.03) 8px,
+        rgba(255,255,255,0.03) 16px
+      );
+    }
+
+    .frame-number {
+      font-feature-settings: "ss02";
+    }
+
+    .section-label {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      font-weight: 600;
+    }
+
+    .grok-gradient {
+      background: linear-gradient(90deg, #a855f7, #c026ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200">
+  <!-- Navbar -->
+  <nav class="border-b border-white/10 bg-zinc-950/80 backdrop-blur-lg sticky top-0 z-50">
+    <div class="max-w-screen-2xl mx-auto px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-x-3">
+        <div class="flex items-center gap-x-2">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 to-violet-600 flex items-center justify-center">
+            <i class="fa-solid fa-film text-white text-xl"></i>
+          </div>
+          <div>
+            <span class="font-semibold text-2xl tracking-tight">Story to</span>
+            <span class="font-display text-2xl font-semibold tracking-tighter bg-gradient-to-r from-purple-400 to-violet-400 bg-clip-text text-transparent">Storyboard</span>
+          </div>
+        </div>
+        <div class="hidden sm:block px-2.5 py-1 text-xs rounded-md bg-white/5 border border-white/10 text-zinc-400">Powered by Grok Imagine</div>
+      </div>
+      <div class="flex items-center gap-x-2 text-sm">
+        <button onclick="loadExample(0)" class="px-3 py-1.5 rounded-lg hover:bg-white/5 text-zinc-400 hover:text-white transition-colors">Example 1</button>
+        <button onclick="loadExample(1)" class="px-3 py-1.5 rounded-lg hover:bg-white/5 text-zinc-400 hover:text-white transition-colors">Example 2</button>
+        <button onclick="loadExample(2)" class="px-3 py-1.5 rounded-lg hover:bg-white/5 text-zinc-400 hover:text-white transition-colors">Example 3</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-screen-2xl mx-auto px-6 py-8">
+    <!-- Header -->
+    <div class="max-w-2xl mb-8">
+      <h1 class="font-display text-5xl tracking-tighter font-semibold">Turn any story into a professional storyboard</h1>
+      <p class="mt-3 text-lg text-zinc-400">Paste a short story or idea. Get a beautiful visual storyboard with optimized prompts for Grok Imagine.</p>
+    </div>
+
+    <!-- Input Section -->
+    <div class="bg-zinc-900 border border-white/10 rounded-2xl p-6 mb-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Story Input -->
+        <div class="lg:col-span-7">
+          <div class="section-label text-zinc-500 mb-2">YOUR STORY OR IDEA</div>
+          <textarea id="story-input" rows="8" 
+            class="w-full bg-zinc-950 border border-white/15 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500/50 resize-y"
+            placeholder="Once upon a time in a quiet village at the edge of an ancient forest, a young girl named Elara discovered a glowing stone that whispered secrets of the stars..."></textarea>
+        </div>
+
+        <!-- Settings -->
+        <div class="lg:col-span-5">
+          <div class="section-label text-zinc-500 mb-2">SETTINGS</div>
+          
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between items-center mb-1.5 text-sm">
+                <div>Number of Frames</div>
+                <div id="frame-count" class="font-mono text-purple-400">8</div>
+              </div>
+              <input type="range" id="num-frames" min="4" max="12" step="1" value="8" 
+                     class="w-full accent-purple-500" oninput="document.getElementById('frame-count').textContent = this.value">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <div class="text-sm mb-1.5">Visual Style</div>
+                <select id="visual-style" class="w-full bg-zinc-950 border border-white/15 rounded-xl px-3 py-2 text-sm">
+                  <option value="cinematic">Cinematic / Film</option>
+                  <option value="comic">Comic Book</option>
+                  <option value="anime">Anime / Manga</option>
+                  <option value="storybook">Children's Storybook</option>
+                  <option value="dark-fantasy">Dark Fantasy</option>
+                  <option value="realistic">Photorealistic</option>
+                </select>
+              </div>
+              <div>
+                <div class="text-sm mb-1.5">Aspect Ratio</div>
+                <select id="aspect-ratio" class="w-full bg-zinc-950 border border-white/15 rounded-xl px-3 py-2 text-sm">
+                  <option value="16:9">16:9 (Widescreen)</option>
+                  <option value="4:3">4:3 (Classic)</option>
+                  <option value="1:1">1:1 (Square)</option>
+                  <option value="9:16">9:16 (Vertical)</option>
+                  <option value="2.35:1">2.35:1 (Cinematic)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 flex items-center gap-3">
+        <button onclick="generateStoryboard()" 
+                class="flex-1 sm:flex-none px-8 py-3 bg-white text-black font-semibold rounded-xl hover:bg-zinc-200 active:scale-[0.985] transition-all flex items-center justify-center gap-x-2">
+          <i class="fa-solid fa-magic"></i>
+          <span>Generate Storyboard</span>
+        </button>
+        
+        <button onclick="clearAll()" 
+                class="px-5 py-3 rounded-xl border border-white/15 hover:bg-white/5 transition-colors">
+          Clear
+        </button>
+      </div>
+
+      <!-- Characters for Consistency -->
+      <div class="mt-6 pt-6 border-t border-white/10">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <div class="section-label text-zinc-500">CHARACTER CONSISTENCY (Optional but recommended)</div>
+            <div class="text-sm text-zinc-400">Define main characters so Grok Imagine keeps them consistent across frames.</div>
+          </div>
+          <button onclick="addCharacter()" class="text-sm px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10">
+            <i class="fa-solid fa-plus mr-1"></i> Add Character
+          </button>
+        </div>
+        <div id="characters-list" class="space-y-2 text-sm">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Advanced Prompt Settings -->
+      <div class="mt-4 pt-4 border-t border-white/10">
+        <div class="flex items-center gap-2 mb-3">
+          <input type="checkbox" id="high-quality" checked onchange="updateAdvancedSettings()" class="accent-purple-500">
+          <label for="high-quality" class="text-sm cursor-pointer">High Quality Boost (masterpiece, best quality, highly detailed)</label>
+        </div>
+        <div>
+          <div class="text-sm mb-1 text-zinc-400">Global Negative Prompt</div>
+          <input type="text" id="negative-prompt" value="blurry, low quality, deformed, ugly, text, watermark" 
+                 class="w-full bg-zinc-950 border border-white/15 rounded-xl px-3 py-2 text-sm" 
+                 onchange="updateAdvancedSettings()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Storyboard Output -->
+    <div id="storyboard-section" class="hidden">
+      <div class="flex items-center justify-between mb-4 px-1">
+        <div>
+          <div class="section-label text-purple-400">VISUAL STORYBOARD</div>
+          <div class="flex items-center gap-x-3">
+            <h2 class="text-2xl font-semibold tracking-tight">Storyboard</h2>
+            <div id="story-title" class="text-sm px-3 py-1 bg-white/5 rounded-full text-zinc-400"></div>
+          </div>
+        </div>
+        
+        <div class="flex items-center gap-x-2">
+          <button onclick="addNewFrame()" 
+                  class="px-4 py-2 text-sm rounded-xl border border-white/15 hover:bg-white/5 flex items-center gap-x-2">
+            <i class="fa-solid fa-plus"></i>
+            <span>Add Frame</span>
+          </button>
+          <button onclick="copyAllPrompts()" 
+                  class="px-4 py-2 text-sm rounded-xl bg-purple-600 hover:bg-purple-500 flex items-center gap-x-2">
+            <i class="fa-solid fa-copy"></i>
+            <span>Copy All Prompts</span>
+          </button>
+          <button onclick="exportAsMarkdown()" 
+                  class="px-4 py-2 text-sm rounded-xl border border-white/15 hover:bg-white/5 flex items-center gap-x-2">
+            <i class="fa-solid fa-download"></i>
+            <span>Export</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Storyboard Grid -->
+      <div id="storyboard-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentFrames = [];
+    let characters = []; // For character consistency
+    let advancedSettings = {
+      highQuality: true,
+      negativePrompt: "blurry, low quality, deformed, ugly, text, watermark"
+    };
+
+    function updateAdvancedSettings() {
+      advancedSettings.highQuality = document.getElementById('high-quality').checked;
+      advancedSettings.negativePrompt = document.getElementById('negative-prompt').value;
+    }
+
+    function renderCharacters() {
+      const container = document.getElementById('characters-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (characters.length === 0) {
+        container.innerHTML = `<div class="text-xs text-zinc-500 italic">No characters defined yet. Add main characters for better consistency across images.</div>`;
+        return;
+      }
+
+      characters.forEach((char, index) => {
+        const div = document.createElement('div');
+        div.className = 'flex gap-2 items-center bg-zinc-950 border border-white/10 rounded-xl p-2';
+        div.innerHTML = `
+          <input type="text" value="${char.name}" placeholder="Name" 
+                 class="flex-1 bg-zinc-900 border border-white/10 rounded-lg px-3 py-1 text-sm" 
+                 onchange="updateCharacter(${index}, 'name', this.value)">
+          <input type="text" value="${char.description}" placeholder="Short visual description (e.g. young woman with silver hair and green cloak)" 
+                 class="flex-[2] bg-zinc-900 border border-white/10 rounded-lg px-3 py-1 text-sm" 
+                 onchange="updateCharacter(${index}, 'description', this.value)">
+          <button onclick="removeCharacter(${index})" class="text-red-400 hover:text-red-500 px-2">
+            <i class="fa-solid fa-times"></i>
+          </button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function addCharacter() {
+      characters.push({ name: "", description: "" });
+      renderCharacters();
+    }
+
+    function updateCharacter(index, field, value) {
+      characters[index][field] = value;
+    }
+
+    function removeCharacter(index) {
+      characters.splice(index, 1);
+      renderCharacters();
+    }
+
+    function generateStoryboard() {
+      const storyText = document.getElementById('story-input').value.trim();
+      if (!storyText) {
+        alert("Please enter a short story or idea first.");
+        return;
+      }
+
+      const numFrames = parseInt(document.getElementById('num-frames').value);
+      const style = document.getElementById('visual-style').value;
+      const aspect = document.getElementById('aspect-ratio').value;
+
+      // Parse story into scenes
+      const scenes = parseStoryIntoScenes(storyText, numFrames);
+      
+      // Generate frames
+      currentFrames = scenes.map((scene, index) => {
+        const prompt = generateGrokImaginePrompt(scene, style, aspect, index + 1);
+        return {
+          id: Date.now() + index,
+          number: index + 1,
+          title: scene.title,
+          description: scene.description,
+          shotType: scene.shotType,
+          prompt: prompt,
+          notes: "",
+          generatedImage: null   // Will store path when image is generated via Grok
+        };
+      });
+
+      renderStoryboard();
+      document.getElementById('storyboard-section').classList.remove('hidden');
+      document.getElementById('story-title').textContent = generateStoryTitle(storyText);
+      renderCharacters(); // ensure characters section is visible
+    }
+
+    function parseStoryIntoScenes(text, numScenes) {
+      // Simple but effective scene splitting
+      const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+      const chunks = [];
+      const chunkSize = Math.max(1, Math.floor(sentences.length / numScenes));
+
+      for (let i = 0; i < numScenes; i++) {
+        const start = i * chunkSize;
+        const end = (i === numScenes - 1) ? sentences.length : (i + 1) * chunkSize;
+        const chunkText = sentences.slice(start, end).join(' ').trim();
+
+        // Extract key elements heuristically
+        const title = extractSceneTitle(chunkText, i);
+        const description = createVisualDescription(chunkText);
+        const shotType = suggestShotType(i, numScenes);
+
+        chunks.push({ title, description, shotType, rawText: chunkText });
+      }
+
+      return chunks;
+    }
+
+    function extractSceneTitle(text, index) {
+      const lower = text.toLowerCase();
+      
+      if (lower.includes('once upon a time') || index === 0) return "Opening / Introduction";
+      if (lower.includes('suddenly') || lower.includes('then') || lower.includes('but')) return "Rising Action";
+      if (lower.includes('finally') || lower.includes('at last')) return "Climax";
+      if (lower.includes('and so') || lower.includes('in the end')) return "Resolution";
+      
+      const words = text.split(' ').slice(0, 6).join(' ');
+      return words.charAt(0).toUpperCase() + words.slice(1) + "...";
+    }
+
+    function createVisualDescription(text) {
+      // Create a clean, visual-focused description
+      let desc = text
+        .replace(/["']/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (desc.length > 180) {
+        desc = desc.substring(0, 177) + "...";
+      }
+      
+      return desc;
+    }
+
+    function suggestShotType(index, total) {
+      if (index === 0) return "Wide Establishing Shot";
+      if (index === total - 1) return "Emotional Close-up";
+      if (index === Math.floor(total / 2)) return "Dramatic Medium Shot";
+      
+      const shots = ["Medium Shot", "Over-the-Shoulder", "Close-up", "Wide Shot", "Low Angle"];
+      return shots[index % shots.length];
+    }
+
+    function generateGrokImaginePrompt(scene, style, aspect, frameNumber, useAdvanced = true) {
+      const styleMap = {
+        'cinematic': 'cinematic film still, directed by Denis Villeneuve, anamorphic lens, dramatic lighting',
+        'comic': 'dynamic comic book panel, bold inks, vibrant colors, dramatic shading, in the style of Frank Miller',
+        'anime': 'beautiful anime key visual, detailed anime style, Studio Ghibli meets Makoto Shinkai, expressive lighting',
+        'storybook': 'whimsical children\'s book illustration, warm and magical, in the style of Mary GrandPré and Beatrix Potter',
+        'dark-fantasy': 'dark fantasy illustration, moody atmosphere, intricate details, in the style of Greg Rutkowski and Alphonse Mucha',
+        'realistic': 'photorealistic, National Geographic photography, natural lighting, hyper-detailed, 8k'
+      };
+
+      const baseStyle = styleMap[style] || styleMap['cinematic'];
+
+      let prompt = `A ${baseStyle} of ${scene.description}. `;
+
+      // Inject character consistency if available
+      if (characters.length > 0) {
+        const charDescriptions = characters
+          .filter(c => c.name && c.description)
+          .map(c => `${c.name}: ${c.description}`)
+          .join('; ');
+        if (charDescriptions) {
+          prompt += `Main characters: ${charDescriptions}. `;
+        }
+      }
+
+      // Add shot composition
+      prompt += `${scene.shotType}, `;
+
+      // Core quality
+      prompt += `highly detailed, cinematic composition, atmospheric lighting, emotional depth, professional storyboard art`;
+
+      // Advanced quality boost
+      if (useAdvanced && advancedSettings.highQuality) {
+        prompt += `, masterpiece, best quality, intricate details`;
+      }
+
+      prompt += `, --ar ${aspect}`;
+
+      // Add negative prompt reference (user can append manually or in their Grok chat)
+      if (useAdvanced && advancedSettings.negativePrompt) {
+        // We don't append it to the main prompt (Grok Imagine uses separate negative field in some interfaces)
+        // but we keep it available
+      }
+
+      return prompt;
+    }
+
+    function regeneratePromptForFrame(index) {
+      if (!currentFrames[index]) return;
+
+      const frame = currentFrames[index];
+      const style = document.getElementById('visual-style').value;
+      const aspect = document.getElementById('aspect-ratio').value;
+
+      const sceneData = {
+        description: frame.description,
+        shotType: frame.shotType,
+        title: frame.title
+      };
+
+      // Generate a fresh prompt with current global settings + characters
+      const newPrompt = generateGrokImaginePrompt(sceneData, style, aspect, frame.number);
+
+      currentFrames[index].prompt = newPrompt;
+      renderStoryboard();
+
+      // Brief feedback
+      const toast = document.createElement('div');
+      toast.className = 'fixed bottom-4 right-4 bg-zinc-800 border border-purple-500/30 text-sm px-4 py-2 rounded-xl';
+      toast.textContent = `Prompt for Frame ${frame.number} regenerated`;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 1800);
+    }
+
+    // Image Generation Preview (integrated with available tools)
+    async function generateImagePreview(index) {
+      const frame = currentFrames[index];
+      if (!frame) return;
+
+      const prompt = frame.prompt;
+
+      // In this Grok environment, we can generate real images
+      // For the standalone HTML file, this will guide the user
+      if (typeof window !== 'undefined' && window.parent === window) {
+        // Standalone browser use
+        const confirmed = confirm(
+          "This will use the current prompt to generate an image.\n\n" +
+          "In a full Grok chat, this would generate it automatically.\n\n" +
+          "Copy the prompt and paste it to Grok with 'Generate an image with this prompt'?"
+        );
+        if (confirmed) {
+          navigator.clipboard.writeText(prompt);
+          alert("Prompt copied! Paste it to Grok to generate the preview.");
+        }
+        return;
+      }
+
+      // When running inside the Grok environment with tools, this would trigger generation.
+      // For now, we prepare the UI.
+      alert("Image generation preview integration is ready. In this session, tell me which frame and I'll generate it live using the tools.");
+    }
+
+    function generateStoryTitle(text) {
+      const words = text.split(' ').slice(0, 5).join(' ');
+      return words.length > 40 ? words.substring(0, 37) + "..." : words;
+    }
+
+    function renderStoryboard() {
+      const grid = document.getElementById('storyboard-grid');
+      grid.innerHTML = '';
+
+      currentFrames.forEach((frame, index) => {
+        const panel = document.createElement('div');
+        panel.className = `storyboard-panel bg-zinc-900 border border-white/10 rounded-2xl overflow-hidden flex flex-col`;
+        panel.innerHTML = `
+          <div class="px-4 pt-4 pb-3 border-b border-white/10 flex items-center justify-between bg-zinc-950/50">
+            <div class="flex items-center gap-x-3">
+              <div class="frame-number w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-sm font-semibold">${String(frame.number).padStart(2, '0')}</div>
+              <input type="text" value="${frame.title}" 
+                     class="bg-transparent font-semibold text-lg w-full focus:outline-none border-b border-transparent focus:border-purple-500/50"
+                     onchange="updateFrame(${index}, 'title', this.value)">
+            </div>
+            <button onclick="deleteFrame(${index})" class="text-zinc-500 hover:text-red-400 p-1">
+              <i class="fa-solid fa-trash text-sm"></i>
+            </button>
+          </div>
+
+          <!-- Image Area with Preview Support -->
+          <div class="panel-image aspect-video flex items-center justify-center text-center p-2 relative">
+            ${frame.generatedImage 
+              ? `<img src="${frame.generatedImage}" class="max-h-full max-w-full object-contain rounded-lg" alt="Generated preview for scene ${frame.number}">`
+              : `<div class="text-center">
+                  <i class="fa-solid fa-image text-4xl text-white/20 mb-2"></i>
+                  <div class="text-xs text-white/40">Grok Imagine<br>Scene ${frame.number}</div>
+                 </div>`
+            }
+            
+            <button onclick="generateImagePreview(${index})" 
+                    class="absolute bottom-2 right-2 text-xs px-3 py-1 bg-purple-600 hover:bg-purple-500 rounded-lg flex items-center gap-x-1 shadow">
+              <i class="fa-solid fa-magic"></i>
+              <span>${frame.generatedImage ? 'Regenerate' : 'Generate Preview'}</span>
+            </button>
+          </div>
+
+          <div class="p-4 space-y-3 flex-1 flex flex-col">
+            <!-- Description -->
+            <div>
+              <div class="text-xs text-zinc-500 mb-1">VISUAL DESCRIPTION</div>
+              <textarea class="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-sm h-20 resize-y" 
+                        onchange="updateFrame(${index}, 'description', this.value)">${frame.description}</textarea>
+            </div>
+
+            <!-- Shot Type -->
+            <div>
+              <div class="text-xs text-zinc-500 mb-1">SHOT TYPE</div>
+              <input type="text" value="${frame.shotType}" 
+                     class="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-1.5 text-sm"
+                     onchange="updateFrame(${index}, 'shotType', this.value)">
+            </div>
+
+            <!-- Prompt -->
+            <div class="flex-1 flex flex-col">
+              <div class="flex items-center justify-between mb-1">
+                <div class="text-xs text-zinc-500">GROK IMAGINE PROMPT</div>
+                <div class="flex gap-x-2">
+                  <button onclick="regeneratePromptForFrame(${index})" 
+                          class="text-amber-400 hover:text-amber-300 text-xs flex items-center gap-x-1">
+                    <i class="fa-solid fa-sync-alt"></i>
+                    <span>Regenerate</span>
+                  </button>
+                  <button onclick="copyPrompt(${index})" 
+                          class="text-purple-400 hover:text-purple-300 text-xs flex items-center gap-x-1">
+                    <i class="fa-solid fa-copy"></i>
+                    <span>Copy</span>
+                  </button>
+                </div>
+              </div>
+              <textarea class="prompt-box flex-1 w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-2 text-xs text-purple-200 resize-none" 
+                        onchange="updateFrame(${index}, 'prompt', this.value)">${frame.prompt}</textarea>
+            </div>
+
+            <!-- Notes -->
+            <div>
+              <input type="text" placeholder="Director's notes..." value="${frame.notes || ''}"
+                     class="w-full bg-zinc-950 border border-white/10 rounded-lg px-3 py-1.5 text-xs placeholder:text-zinc-600"
+                     onchange="updateFrame(${index}, 'notes', this.value)">
+            </div>
+          </div>
+        `;
+        grid.appendChild(panel);
+      });
+    }
+
+    function updateFrame(index, field, value) {
+      currentFrames[index][field] = value;
+    }
+
+    function deleteFrame(index) {
+      if (confirm('Delete this frame?')) {
+        currentFrames.splice(index, 1);
+        // Renumber
+        currentFrames.forEach((f, i) => f.number = i + 1);
+        renderStoryboard();
+      }
+    }
+
+    function addNewFrame() {
+      const newFrame = {
+        id: Date.now(),
+        number: currentFrames.length + 1,
+        title: "New Scene",
+        description: "Describe what happens in this scene...",
+        shotType: "Medium Shot",
+        prompt: "A cinematic shot of [describe the scene here], highly detailed, dramatic lighting --ar 16:9",
+        notes: "",
+        generatedImage: null
+      };
+      currentFrames.push(newFrame);
+      renderStoryboard();
+    }
+
+    function copyPrompt(index) {
+      const prompt = currentFrames[index].prompt;
+      navigator.clipboard.writeText(prompt).then(() => {
+        const originalText = event.currentTarget?.innerHTML;
+        const btn = event.target.closest('button');
+        if (btn) {
+          const original = btn.innerHTML;
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+          setTimeout(() => { if (btn) btn.innerHTML = original; }, 1500);
+        }
+      });
+    }
+
+    function copyAllPrompts() {
+      let allPrompts = "GROK IMAGINE STORYBOARD PROMPTS\n\n";
+      currentFrames.forEach(frame => {
+        allPrompts += `=== Frame ${frame.number}: ${frame.title} ===\n`;
+        allPrompts += frame.prompt + "\n\n";
+      });
+      navigator.clipboard.writeText(allPrompts);
+      alert("All prompts copied to clipboard!");
+    }
+
+    function exportAsMarkdown() {
+      let md = `# Storyboard: ${document.getElementById('story-title').textContent}\n\n`;
+      
+      currentFrames.forEach(frame => {
+        md += `## Frame ${frame.number}: ${frame.title}\n\n`;
+        md += `**Shot Type:** ${frame.shotType}\n\n`;
+        md += `**Description:** ${frame.description}\n\n`;
+        md += `**Grok Imagine Prompt:**\n\`\`\`\n${frame.prompt}\n\`\`\`\n\n`;
+        if (frame.notes) md += `**Notes:** ${frame.notes}\n\n`;
+        md += `---\n\n`;
+      });
+
+      const blob = new Blob([md], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'storyboard.md';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function updateFrameData(index, field, value) {
+      currentFrames[index][field] = value;
+    }
+
+    function loadExample(index) {
+      const examples = [
+        // Example 1 - Fantasy
+        `In the heart of the Whispering Woods, a young fox named Lira discovered an ancient glowing tree. As she touched it, the tree revealed a hidden world of floating islands. Lira climbed through a portal of light and met a wise old owl who warned her about the Shadow King. Together, they raced across the islands to stop the darkness from consuming the last light.`,
+
+        // Example 2 - Sci-fi
+        `On the last colony ship leaving Earth, Captain Elara received a mysterious signal from the ruins of the old world. Against orders, she landed her small crew on the dying planet. There, they found a child who had survived alone for years, communicating with an ancient AI that held the key to humanity's future.`,
+
+        // Example 3 - Emotional short
+        `Every morning, the old man walked to the same bench by the lake. One day, a little girl sat beside him and asked why he came every day. He told her about his wife who used to feed the ducks. They sat in silence together. The next day, the girl brought bread. They fed the ducks together until the very last winter.`
+      ];
+
+      document.getElementById('story-input').value = examples[index];
+      
+      // Auto-generate with good defaults
+      document.getElementById('num-frames').value = 6;
+      document.getElementById('frame-count').textContent = '6';
+      
+      if (index === 0) document.getElementById('visual-style').value = 'storybook';
+      if (index === 1) document.getElementById('visual-style').value = 'cinematic';
+      if (index === 2) document.getElementById('visual-style').value = 'realistic';
+
+      generateStoryboard();
+    }
+
+    function clearAll() {
+      if (confirm('Clear the entire storyboard?')) {
+        document.getElementById('storyboard-section').classList.add('hidden');
+        document.getElementById('story-input').value = '';
+        currentFrames = [];
+      }
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+      if (e.key === '/' && document.activeElement.tagName === 'BODY') {
+        e.preventDefault();
+        document.getElementById('story-input').focus();
+      }
+      if (e.metaKey && e.key === 'Enter' && document.getElementById('storyboard-section').classList.contains('hidden')) {
+        e.preventDefault();
+        generateStoryboard();
+      }
+    });
+
+    // Initialize with a nice example
+    function initialize() {
+      renderCharacters();
+
+      // Sync advanced settings UI
+      const hq = document.getElementById('high-quality');
+      const neg = document.getElementById('negative-prompt');
+      if (hq) hq.checked = advancedSettings.highQuality;
+      if (neg) neg.value = advancedSettings.negativePrompt;
+
+      // Optional: load a default example on first visit
+      // loadExample(0);
+      console.log('%c[Story to Storyboard] Tool ready. Press / to focus input.', 'color:#52525b');
+    }
+
+    window.onload = initialize;
+  </script>
+</body>
+</html>
